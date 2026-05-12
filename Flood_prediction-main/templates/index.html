@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flood Risk Predictor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: linear-gradient(135deg, #0077b6, #00b4d8); min-height: 100vh; display: flex; justify-content: center; align-items: center; font-family: 'Poppins', sans-serif; }
+    .container { background: white; border-radius: 20px; box-shadow: 0 4px 30px rgba(0,0,0,0.2); padding: 40px; text-align: center; width: 500px; }
+    h1 { color: #0077b6; margin-bottom: 20px; }
+    button { background-color: #0077b6; border: none; width: 100%; padding: 10px; border-radius: 10px; color: white; font-weight: bold; }
+    button:hover { background-color: #023e8a; }
+    .toggle-group { display: flex; justify-content: center; margin-bottom: 15px; font-size: 0.9rem; }
+    .toggle-btn { padding: 6px 12px; border: 1px solid #ced4da; background: #f8f9fa; cursor: pointer; }
+    .toggle-btn.active { background: #0077b6; color: white; border-color: #0077b6; }
+    .toggle-btn:first-child { border-radius: 8px 0 0 8px; }
+    .toggle-btn:last-child { border-radius: 0 8px 8px 0; }
+    .autocomplete-wrapper { position: relative; }
+    #autocomplete-list { position: absolute; top: 100%; left: 0; right: auto; min-width: 100%; max-width: 380px; background: white; border: 1px solid #ced4da; border-top: none; max-height: 240px; overflow-y: auto; z-index: 1000; display: none; box-shadow: 0 6px 16px rgba(0,0,0,0.18); border-radius: 0 0 10px 10px; font-size: 0.92rem; }
+    .autocomplete-item { padding: 11px 16px; cursor: pointer; border-bottom: 1px solid #f5f5f5; text-align: left; }
+    .autocomplete-item:last-child { border-bottom: none; }
+    .autocomplete-item:hover, .autocomplete-item.active { background: #e3f2fd; color: #0077b6; }
+    .autocomplete-item .main { font-weight: 600; }
+    .autocomplete-item .sub { font-size: 0.82rem; color: #555; margin-top: 2px; display: block; }
+    .latlon-hint { font-size: 0.8rem; color: #666; margin-top: 5px; text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Flood Risk Predictor</h1>
+    <div class="toggle-group">
+      <div class="toggle-btn active" data-mode="place">Place</div>
+      <div class="toggle-btn" data-mode="latlon">Lat/Lon</div>
+    </div>
+    <form action="/predict" method="post" id="placeForm">
+      <div class="mb-3 autocomplete-wrapper">
+        <input type="text" name="place" id="placeInput" class="form-control" placeholder="e.g. Velachery, Chennai" autocomplete="off" required>
+        <input type="hidden" name="lat" id="latInput">
+        <input type="hidden" name="lon" id="lonInput">
+        <div id="autocomplete-list"></div>
+        <div class="latlon-hint" id="latlonHint" style="display:none;">
+          Enter: <code>latitude, longitude</code> (e.g. 12.9716, 77.5946)
+        </div>
+      </div>
+      <button type="submit">Predict Flood Risk</button>
+    </form>
+  </div>
+
+  <script>
+    const input = document.getElementById('placeInput');
+    const latInput = document.getElementById('latInput');
+    const lonInput = document.getElementById('lonInput');
+    const list = document.getElementById('autocomplete-list');
+    const hint = document.getElementById('latlonHint');
+    const toggles = document.querySelectorAll('.toggle-btn');
+    const CACHE = new Map();
+    let currentMode = 'place';
+
+    toggles.forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggles.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        if (currentMode === 'place') {
+          input.placeholder = 'e.g. Velachery, Chennai';
+          hint.style.display = 'none';
+          input.value = ''; latInput.value = ''; lonInput.value = '';
+        } else {
+          input.placeholder = 'e.g. 12.9716, 77.5946';
+          hint.style.display = 'block';
+          input.value = ''; list.style.display = 'none';
+        }
+      });
+    });
+
+    let timeout;
+    const debounce = (fn, delay) => (...args) => { clearTimeout(timeout); timeout = setTimeout(() => fn(...args), delay); };
+
+    async function searchPhoton(query) {
+      if (query.length < 2) return [];
+      const key = query.toLowerCase();
+      if (CACHE.has(key)) return CACHE.get(key);
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`;
+      try {
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const results = (data.features || []).map(f => {
+          const p = f.properties;
+          const parts = [];
+          if (p.name) parts.push(p.name);
+          if (p.street) parts.push(p.street);
+          if (p.city) parts.push(p.city);
+          if (p.state) parts.push(p.state);
+          if (p.country) parts.push(p.country);
+          return {
+            main: p.name || p.street || 'Unknown',
+            sub: parts.slice(1).join(', '),
+            full: parts.join(', '),
+            lat: f.geometry.coordinates[1],
+            lon: f.geometry.coordinates[0]
+          };
+        }).filter(r => r.sub);
+        CACHE.set(key, results);
+        setTimeout(() => CACHE.delete(key), 300000);
+        return results;
+      } catch (e) { console.error(e); return []; }
+    }
+
+    function showResults(results, loading = false) {
+      list.innerHTML = '';
+      if (loading) {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        div.innerHTML = '<div class="main">Searching...</div>';
+        list.appendChild(div);
+        list.style.display = 'block';
+        return;
+      }
+      if (!results.length) { list.style.display = 'none'; return; }
+      results.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        div.innerHTML = `<div class="main">${r.main}</div><div class="sub">${r.sub}</div>`;
+        div.onclick = () => { input.value = r.full; latInput.value = r.lat; lonInput.value = r.lon; list.style.display = 'none'; };
+        list.appendChild(div);
+      });
+      list.style.display = 'block';
+    }
+
+    const onInput = debounce(async () => {
+      if (currentMode !== 'place') return;
+      const q = input.value.trim();
+      showResults([], true);
+      if (q.length < 2) { list.style.display = 'none'; return; }
+      const results = await searchPhoton(q);
+      showResults(results);
+    }, 180);
+
+    input.addEventListener('input', onInput);
+    document.addEventListener('click', e => { if (!input.contains(e.target) && !list.contains(e.target)) list.style.display = 'none'; });
+    document.getElementById('placeForm').addEventListener('submit', (e) => {
+      if (currentMode === 'latlon') {
+        const val = input.value.trim();
+        const match = val.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
+        if (!match) { e.preventDefault(); alert('Invalid format: latitude, longitude'); return; }
+        latInput.value = match[1]; lonInput.value = match[2];
+        document.querySelector('input[name="place"]').value = `Lat ${match[1]}, Lon ${match[2]}`;
+      }
+      list.style.display = 'none';
+    });
+  </script>
+</body>
+</html>

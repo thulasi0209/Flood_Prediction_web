@@ -1,0 +1,185 @@
+/* --------------------------- */
+/* GLOBAL STYLE */
+/* --------------------------- */
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #0077b6, #00b4d8, #90e0ef);
+  color: #ffffff;
+  text-align: center;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* --------------------------- */
+/* CONTAINER + HEADINGS */
+/* --------------------------- */
+.container {
+  margin-top: 10vh;
+  animation: fadeIn 1.5s ease-in-out;
+}
+
+h1 {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.subtitle {
+  font-size: 1.1rem;
+  margin-top: 8px;
+  color: #e0f7fa;
+  letter-spacing: 0.5px;
+}
+
+/* --------------------------- */
+/* FORM STYLING */
+/* --------------------------- */
+form {
+  margin-top: 25px;
+}
+
+form input {
+  padding: 12px 16px;
+  width: 300px;
+  border: none;
+  border-radius: 10px;
+  outline: none;
+  font-size: 1rem;
+  background: #f1f1f1;
+  color: #023e8a;
+  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+form input:focus {
+  box-shadow: 0 0 10px #00b4d8;
+  background: #ffffff;
+}
+
+form button {
+  padding: 12px 22px;
+  background: #023e8a;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  transition: all 0.3s ease;
+}
+
+form button:hover {
+  background: #0096c7;
+  transform: translateY(-2px);
+}
+
+/* --------------------------- */
+/* RESULT BOX */
+/* --------------------------- */
+.result-box {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 25px 20px;
+  width: 70%;
+  max-width: 700px;
+  margin: 35px auto;
+  color: #ffffff;
+  box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  animation: fadeUp 1.2s ease-in-out;
+}
+
+/* Status badges */
+.status {
+  margin-top: 15px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 10px;
+  display: inline-block;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.status.low {
+  background: linear-gradient(135deg, #43a047, #66bb6a);
+}
+
+.status.high {
+  background: linear-gradient(135deg, #e53935, #ef5350);
+}
+
+/* --------------------------- */
+/* BACK BUTTON */
+/* --------------------------- */
+.back-btn {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  display: inline-block;
+  margin-top: 25px;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 10px 20px;
+  border-radius: 8px;
+  transition: 0.3s ease;
+}
+
+.back-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  text-decoration: none;
+  transform: scale(1.05);
+}
+
+/* --------------------------- */
+/* MAP SECTION */
+/* --------------------------- */
+#map {
+  height: 80vh;
+  width: 90%;
+  margin: 30px auto;
+  border-radius: 16px;
+  box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* --------------------------- */
+/* ANIMATIONS */
+/* --------------------------- */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------- */
+/* RESPONSIVE DESIGN */
+/* --------------------------- */
+@media (max-width: 768px) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  .result-box {
+    width: 85%;
+    padding: 20px;
+  }
+
+  form input {
+    width: 80%;
+    margin-bottom: 12px;
+  }
+
+  form button {
+    width: 85%;
+  }
+}
